@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#13110f" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%2313110f%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%226%22 fill=%22%23f0643c%22/%3E%3C/svg%3E" />
+    <title>Ganna Fares · The Infinite Canvas</title>
+    <meta name="description" content="Ganna Fares' portfolio as a design workspace you can step into — made for VR headsets, works on a screen too." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat&family=Inter:wght@400;600&family=Playfair+Display:ital@1&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="loading" class="loading" role="status">
+      <p class="loading__name">GANNA <em>Fares</em></p>
+      <p class="loading__text">Opening the canvas…</p>
+    </div>
+    <div class="actions">
+      <button id="back" class="pill" type="button" hidden>← Back to the workspace</button>
+      <a id="linkout" class="pill pill--accent" target="_blank" rel="noopener" hidden>Open the link ↗</a>
+    </div>
+    <div class="help" id="help" role="status"><span></span><button type="button" aria-label="Close the tip">✕</button></div>
+    <div id="safety" class="safety" role="dialog" aria-modal="true" aria-labelledby="safety-title" hidden>
+      <div class="safety__card">
+        <p class="safety__eyebrow">Before you put the headset on</p>
+        <h2 id="safety-title" class="safety__title">Make a little <em>space</em></h2>
+        <ul class="safety__list">
+          <li>Clear about 2 × 2 m around you, or sit on a chair without armrests.</li>
+          <li>You don't need to walk: the workspace floats around you.</li>
+          <li>Take the headset off and rest if you feel dizzy or tired.</li>
+          <li>Seated mode, turning and sound are in <b>☰ Menu → Settings</b>.</li>
+        </ul>
+        <div class="safety__actions">
+          <button type="button" class="pill" data-cancel>Not now</button>
+          <button type="button" class="pill pill--accent" data-go>I'm ready — Enter VR</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+/* Same tokens as gannafares.com (src/styles/variables.css) */
+:root {
+  --bg: #13110f; --bg-2: #181512; --surface: #1e1a16; --surface-2: #27221d;
+  --text: #f2eadc; --soft: #d8cfc0; --muted: #a59b8b; --dim: #6f675b; --pink: #f0643c;
+  --line: rgba(242, 234, 220, 0.12); --line-strong: rgba(242, 234, 220, 0.24);
+  --display: Anton, Impact, sans-serif; --serif: 'Playfair Display', Georgia, serif; --body: Inter, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--body); }
+canvas { display: block; cursor: grab; touch-action: none; }
+canvas:active { cursor: grabbing; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+.loading { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: 0.5rem; text-align: center; background: var(--bg); transition: opacity 0.6s; }
+.loading.is-done { opacity: 0; pointer-events: none; }
+.loading__name { margin: 0; font-family: var(--display); font-size: clamp(2.5rem, 8vw, 5rem); letter-spacing: 0.02em; }
+.loading__name em, .brand__name em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--pink); }
+.loading__text { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+/* top-left: name */
+.brand { position: fixed; top: 1rem; left: 1.25rem; z-index: 3; display: grid; line-height: 1; pointer-events: none; }
+.brand__name { font-family: var(--display); font-size: 1.45rem; letter-spacing: 0.02em; }
+.brand__sub { margin-top: 0.3rem; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+
+/* top-centre: where you are, like a file breadcrumb */
+.crumb { position: fixed; top: 1.15rem; left: 50%; z-index: 3; margin: 0; translate: -50% 0; padding: 0.4rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: rgba(19, 17, 15, 0.7); font-size: 0.78rem; color: var(--soft); white-space: nowrap; }
+.crumb b { color: var(--text); font-weight: 600; }
+.crumb i { font-style: normal; color: var(--pink); }
+
+/* left: layers panel */
+.layers { position: fixed; top: 5rem; left: 1rem; bottom: 6rem; z-index: 3; width: 236px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; background: rgba(24, 21, 18, 0.92); font-size: 0.8rem; transition: opacity 0.3s, translate 0.3s; }
+.layers.is-hidden { opacity: 0; translate: -110% 0; pointer-events: none; }
+.layers__head { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.75rem 0.6rem 0.95rem; border-bottom: 1px solid var(--line); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.layers__overview { padding: 0.25rem 0.6rem; border: 1px solid var(--line-strong); border-radius: 999px; background: none; font-size: 0.68rem; letter-spacing: 0.04em; text-transform: none; cursor: pointer; }
+.layers__overview:hover { border-color: var(--pink); color: var(--pink); }
+.layers__list, .layers__sub { margin: 0; padding: 0; list-style: none; }
+.layers__list { overflow-y: auto; padding: 0.4rem 0.35rem 0.6rem; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.layers__item, .layers__section { display: flex; align-items: center; gap: 0.45rem; width: 100%; padding: 0.38rem 0.6rem; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; }
+.layers__item { color: var(--soft); }
+.layers__sub .layers__item { padding-left: 1.75rem; }
+.layers__item:hover, .layers__section:hover { background: rgba(242, 234, 220, 0.06); }
+.layers__item.is-current { color: var(--pink); font-weight: 600; }
+.layers__item.is-current::before { content: ""; width: 6px; height: 6px; margin-left: -0.85rem; border-radius: 50%; background: var(--pink); }
+.layers__item--page { color: var(--text); }
+.layers__section { color: var(--text); font-weight: 600; }
+.layers__hash { color: var(--pink); }
+.layers__count { margin-left: auto; color: var(--dim); font-weight: 400; }
+
+/* bottom-right: back / next */
+.actions { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 3; display: flex; gap: 0.6rem; }
+.pill { padding: 0.65rem 1.15rem; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(19, 17, 15, 0.8); font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.pill:hover { border-color: var(--text); }
+.pill--accent { border-color: var(--pink); background: var(--pink); color: var(--bg); }
+.pill--accent:hover { background: var(--text); border-color: var(--text); }
+
+/* tip: a message at the top that goes away by itself (or ✕ / Esc) */
+.help { position: fixed; left: 50%; top: 1rem; z-index: 2; display: flex; align-items: center; gap: 0.75rem; margin: 0; translate: -50% 0; padding: 0.45rem 0.5rem 0.45rem 1rem; border-radius: 999px; background: rgba(19, 17, 15, 0.85); border: 1px solid rgba(242, 234, 220, 0.12); color: var(--muted); font-size: 0.76rem; white-space: nowrap; transition: opacity 0.4s, translate 0.4s; }
+.help.is-gone, .help:empty { opacity: 0; translate: -50% -0.6rem; pointer-events: none; }
+.help button { border: 0; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: rgba(242, 234, 220, 0.08); color: var(--text); font-size: 0.7rem; cursor: pointer; }
+.help button:hover { background: var(--pink); }
+
+/* before entering: only the entry scene, no panels */
+.is-entry .layers, .is-entry .crumb { opacity: 0; pointer-events: none; }
+
+@media (max-width: 760px) {
+  .layers { display: none; }
+  .help { white-space: normal; width: 92%; text-align: center; }
+  .crumb { top: 3.6rem; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* three.js "Enter VR" button, in the site's style */
+#VRButton { font-family: var(--body) !important; font-weight: 600 !important; letter-spacing: 0.08em; border-radius: 999px !important; border-color: var(--pink) !important; background: var(--pink) !important; color: var(--bg) !important; opacity: 1 !important; }
+#VRButton:not([style*="cursor: pointer"]) { background: rgba(0, 0, 0, 0.6) !important; color: var(--muted) !important; border-color: rgba(242, 234, 220, 0.2) !important; }
+
+/* safety note before Enter VR (like a Figma dialog) */
+.safety { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1.25rem; background: rgba(10, 9, 8, 0.72); }
+.safety[hidden] { display: none; }
+.safety__card { width: min(460px, 100%); padding: 1.6rem 1.6rem 1.3rem; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); }
+.safety__eyebrow { margin: 0 0 0.4rem; color: var(--pink); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+.safety__title { margin: 0 0 0.9rem; font-family: var(--display); font-weight: 400; font-size: 2rem; letter-spacing: 0.01em; }
+.safety__title em { font-family: var(--serif); font-style: italic; color: var(--pink); }
+.safety__list { margin: 0 0 1.3rem; padding-left: 1.1rem; color: var(--soft); font-size: 0.9rem; line-height: 1.55; }
+.safety__list b { color: var(--text); font-weight: 600; }
+.safety__actions { display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; }
+
+/* Enter VR + Mixed reality side by side */
+#VRButton, #ARButton { width: 150px !important; bottom: 18px !important; padding: 9px 16px !important; font-size: 11px !important; }
+#VRButton { left: calc(50% - 158px) !important; }
+#VRButton.is-off, #ARButton.is-off { display: none !important; }
+#ARButton { left: calc(50% + 8px) !important; font-family: var(--body) !important; font-weight: 600 !important; letter-spacing: 0.08em; border-radius: 999px !important; border: 1px solid var(--pink) !important; background: rgba(19, 17, 15, 0.85) !important; color: var(--pink) !important; opacity: 1 !important; }
+#ARButton:not([style*="cursor: pointer"]) { color: var(--muted) !important; border-color: rgba(242, 234, 220, 0.2) !important; background: rgba(0, 0, 0, 0.6) !important; }
