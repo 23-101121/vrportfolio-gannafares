@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { SECTIONS } from './data.js';
 import { makeHit } from './hits.js';
-import { C, FONTS, canvasPanel, fitText, roundRect, textureFrom } from './ui.js';
+import { C, FONTS, canvasPanel, fitText, roundRect, textureFrom, imageTexture } from './ui.js';
 
 const FRAME_H = 1; /* canvas units; the window shows `zoom` metres per unit */
 const GAP = 0.2;
@@ -172,7 +172,7 @@ export function createCanvasWindow({ projects, coverOf, width = 2.1, height = 1.
     content.add(g);
     const cover = new THREE.Mesh(
       new THREE.PlaneGeometry(w, FRAME_H),
-      clipped(new THREE.MeshBasicMaterial({ map: img ? textureFrom(img) : null, color: img ? '#ffffff' : C.surface2, toneMapped: false })),
+      clipped(new THREE.MeshBasicMaterial({ map: img ? imageTexture(img, 1024) : null /* smaller on the GPU: light on the Quest */, color: img ? '#ffffff' : C.surface2, toneMapped: false })),
     );
     g.add(cover);
     /* the name stays over its own frame (never runs into the next one): long

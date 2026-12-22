@@ -137,3 +137,11 @@ floating workspace; add features into it, never replace the layout.
 - Background music: src/music.js plays public/music.mp3 (loop, volume 0.22) from Enter;
   Menu → Settings → Music; stops when the tab is hidden. No file → silent.
 - public/music.mp3 = "Ambient Cinematic Background Music" (2:43), taken from a YouTube download Ganna supplied (she checked it's free to use); 128 kbps, 2 s fade in / 3 s fade out so the loop is smooth.
+
+## Comfort pass (Dec 2026)
+- Intro sits further (z -1, scale 1.15). Toolbar at y -1.24, z -1.98, tilted; XR menu 0.95 m.
+- Canvas has its own bar: drag moves it up/down only (title + toolbar follow).
+- Gallery: on the left/right only past the panels (70°+) (SIDE 0.85), full behind; OPACITY 0.42, DIM 0.9.
+- Preview panel W 0.94; "Hold it" + "Open in space" share the bottom row (pill text shrinks to fit).
+- Held device floats 0.85–1 m away, world-fixed, with a "turn it" hint + small wiggle.
+- Open in space shows a "✕ Close" pill up-right (VR + laptop).

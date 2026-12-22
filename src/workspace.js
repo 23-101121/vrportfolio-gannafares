@@ -14,7 +14,7 @@ import { PERSON } from './data.js';
 import { makeHit } from './hits.js';
 import { createCanvasWindow } from './canvasWindow.js';
 import { createLayersPanel } from './layersPanel.js';
-import { createPreview } from './preview.js';
+import { createPreview, W as PREVIEW_W } from './preview.js';
 import { C, FONTS, REDUCED, canvasPanel, ease, fitText, roundRect, textureFrom, tween } from './ui.js';
 
 
@@ -68,7 +68,7 @@ export function createWorkspace({ projects, coverOf, actions }) {
     onVideo: (url) => actions.openLink(url),
   });
   preview.group.scale.setScalar(SIDE);
-  preview.group.position.set((2.3 * SIZE) / 2 + 0.12 + (0.8 * SIDE) / 2, 0.05, -2.05);
+  preview.group.position.set((2.3 * SIZE) / 2 + 0.12 + (PREVIEW_W * SIDE) / 2, 0.05, -2.05);
   ws.add(preview.group);
 
   /* title bar */
@@ -104,8 +104,9 @@ export function createWorkspace({ projects, coverOf, actions }) {
   /* toolbar, tilted up towards you like a desk */
   const toolbar = new THREE.Group();
   toolbar.scale.setScalar(1.15);
-  toolbar.position.set(0, -1.17, -1.75);
-  toolbar.rotation.x = -0.35;
+  /* further away and flatter than before (it felt too close to your face) */
+  toolbar.position.set(0, -1.24, -1.98);
+  toolbar.rotation.x = -0.22;
   const barBg = canvasPanel(2.12, 0.17, (ctx, w, h) => {
     ctx.fillStyle = 'rgba(30, 26, 22, 0.96)';
     roundRect(ctx, 0, 0, w, h, h / 2);
@@ -137,7 +138,8 @@ export function createWorkspace({ projects, coverOf, actions }) {
   /* ---------- layout: distance + window bars ----------
      In a headset the panels sit a little closer (bigger, easier to read).
      Layers and Preview have a bar under them, like visionOS windows: point at
-     it, hold the trigger and move to put the panel where you like it. */
+     it, hold the trigger and move to put the panel where you like it.
+     The canvas has one too: it moves up / down (with its title + toolbar). */
   const panels = [canvas.group, title, layers.mesh, preview.group, toolbar];
   const base = panels.map((o) => ({ o, p: o.position.clone(), r: o.rotation.clone() }));
   let dist = 1;
@@ -150,7 +152,7 @@ export function createWorkspace({ projects, coverOf, actions }) {
       b.o.rotation.copy(b.r);
     }
   }
-  function windowBar(panel, panelH) {
+  function windowBar(panel, panelH, { yOnly = false, followers = [] } = {}) {
     let hover = false;
     let drag = null;
     const bar = canvasPanel(0.2, 0.03, (ctx, w, h) => {
@@ -166,20 +168,24 @@ export function createWorkspace({ projects, coverOf, actions }) {
         /* the panel slides on its flat wall, still facing you straight */
         const local = ws.worldToLocal(panel.getWorldPosition(new THREE.Vector3()));
         const hit = ws.worldToLocal(i.point.clone());
-        drag = { t: i.distance, dx: local.x - hit.x, dy: local.y - hit.y };
+        drag = { t: i.distance, dx: local.x - hit.x, dy: local.y - hit.y, y: panel.position.y };
         bar.userData.redraw();
       },
       onDrag: (ray) => {
         if (!drag) return;
         const p = ws.worldToLocal(ray.at(drag.t, new THREE.Vector3()));
-        panel.position.x = THREE.MathUtils.clamp(p.x + drag.dx, -3, 3);
+        if (!yOnly) panel.position.x = THREE.MathUtils.clamp(p.x + drag.dx, -3, 3);
         panel.position.y = THREE.MathUtils.clamp(p.y + drag.dy, -0.9, 0.9);
+        const move = panel.position.y - drag.y;
+        drag.y = panel.position.y;
+        followers.forEach((f) => { f.position.y += move; });
       },
       onDragEnd: () => { drag = null; bar.userData.redraw(); },
     });
   }
   windowBar(layers.mesh, 1.24);
   windowBar(preview.group, 1.3);
+  windowBar(canvas.group, 1.48, { yOnly: true, followers: [title, toolbar] });
 
   /* ---------- intro: "Different screens. One designer." ----------
      The same moment as the website's intro (4 WIDE), at room size: your
@@ -188,6 +194,10 @@ export function createWorkspace({ projects, coverOf, actions }) {
      it, in a dark pool so it reads: DIFFERENT SCREENS. / ONE designer.
      Then ENTER THE CANVAS: the wall folds down into the canvas window. */
   const intro = new THREE.Group();
+  /* a step further away than the panels (it felt too close in the headset),
+     a little bigger so it still reads */
+  intro.position.z = -1.0;
+  intro.scale.setScalar(1.15);
   root.add(intro);
 
   /* rounded card with a thin light edge and a soft shadow, like .ir__card */
@@ -370,7 +380,7 @@ export function createWorkspace({ projects, coverOf, actions }) {
     const p0 = wall.position.clone();
     const r0 = wall.rotation.clone();
     const s0 = wall.scale.x;
-    const target = new THREE.Vector3(0, 0, -2.05).multiplyScalar(dist);
+    const target = new THREE.Vector3(0, 0, -2.05).multiplyScalar(dist).sub(intro.position).divideScalar(intro.scale.x);
     await tween(0.7, (e) => {
       wall.position.lerpVectors(p0, target, e);
       wall.rotation.set(r0.x * (1 - e), 0, r0.z * (1 - e));

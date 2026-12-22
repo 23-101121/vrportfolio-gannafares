@@ -296,6 +296,9 @@ const actions = {
     app.ws.ws.visible = false;
     app.mode = 'space';
     backPad.visible = isXR(); /* laptops get the on-screen button instead */
+    closeBtn.position.set(1.15, eye + 0.62, -2.0);
+    closeBtn.rotation.set(0, Math.atan2(-1.15, 2.0), 0); /* turned to face you */
+    closeBtn.visible = true;
     click('open');
     refreshHelp();
   },
@@ -305,6 +308,7 @@ const actions = {
     app.stage = null;
     app.mode = 'busy';
     backPad.visible = false;
+    closeBtn.visible = false;
     marker.visible = false;
     /* if you walked around, come back to your spot first */
     if (app.rigBefore && app.rigBefore.distanceToSquared(rig.position) > 1e-4) {
@@ -354,7 +358,7 @@ function toggleMenu() {
   if (!m || app.mode === 'loading' || app.mode === 'intro') return;
   if (m.open) { m.close(); return; }
   const yaw = headYaw();
-  const dist = isXR() ? 0.7 : 0.95;
+  const dist = isXR() ? 0.95 : 0.95; /* not too close to your face */
   m.show(new THREE.Vector3(head.x - Math.sin(yaw) * dist, head.y - (isXR() ? 0.1 : 0.02), head.z - Math.cos(yaw) * dist), head);
   click('select');
 }
@@ -376,6 +380,26 @@ backPad.rotation.x = -0.9;
 backPad.visible = false;
 room.add(backPad);
 makeHit(backPad, { onSelect: () => actions.back(), onHover: (on) => { backHover = on; backPad.userData.redraw(); } });
+
+/* ✕ Close: up on the right of the project while it's open in space, easy
+   to find in the headset and on a laptop */
+let closeHover = false;
+const closeBtn = canvasPanel(0.5, 0.15, (ctx, w, h) => {
+  ctx.fillStyle = closeHover ? C.pink : 'rgba(19, 17, 15, 0.92)';
+  roundRect(ctx, 3, 3, w - 6, h - 6, (h - 6) / 2);
+  ctx.fill();
+  ctx.strokeStyle = closeHover ? C.pink : 'rgba(242, 234, 220, 0.45)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = closeHover ? C.bg : C.text;
+  ctx.font = `600 ${Math.round(h * 0.4)}px ${FONTS.body}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('✕   Close', w / 2, h / 2 + 2);
+}, { ppm: 500 });
+closeBtn.visible = false;
+room.add(closeBtn);
+makeHit(closeBtn, { onSelect: () => actions.back(), onHover: (on) => { closeHover = on; closeBtn.userData.redraw(); } });
 
 /* open in space: point at the floor → an orange Figma selection square shows
    where you'll stand; trigger / click → a blink and you're there */
@@ -812,7 +836,7 @@ function tick() {
   app.menu = createMenu({ settings, actions, isXR });
   scene.add(app.menu.group);
   app.tour = createTour({ parent: app.ws.ws, isXR, onClose: () => { try { localStorage.setItem('vr-tour-done', '1'); } catch { /* ok */ } } });
-  app.holder = createHolder({ scene, camera, preview: app.ws.preview });
+  app.holder = createHolder({ scene, camera, preview: app.ws.preview, isXR });
   app.gallery = createGallery({ frames: app.frames, settings, onPick: (p, tile) => actions.pickFromGallery(p, tile) });
   app.ws.root.add(app.gallery.group);
   recenter();

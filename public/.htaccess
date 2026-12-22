@@ -1,0 +1,7 @@
+# Camera (AR) and WebXR (VR) only work on https, so always send visitors there
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+AddType application/octet-stream .mind
+AddType text/vcard .vcf

@@ -1,8 +1,8 @@
 /* ==========================================================================
    gallery.js — "Spin the archive": the website's Dome gallery, but you stand
    inside it. Your real project covers line the inside of a big sphere, but
-   only BEHIND you (the side away from the canvas) so it never sits behind
-   the panels; turn around to browse it. Rings (alternate rings shifted half
+   never in front (behind the panels): faint on your left and right, so you
+   notice there is more, and at its normal strength behind you. Rings (alternate rings shifted half
    a frame), faint so it stays in the background. It turns slowly by itself (off in Settings → Gallery spin).
    Point at a frame → it lights up and grows a little, its name shows in a
    pill under it; trigger / click → you turn back to the
@@ -19,12 +19,16 @@ const ROWS = [-6, 14, 34, 54]; /* latitude of each ring (°), like the site's RO
 const PER = 14; /* frames per ring, like the site */
 const AUTO = THREE.MathUtils.degToRad(1.2); /* idle spin, °/s — slow, for comfort */
 const TILE_H = 2.3;
-const DIM = 0.72; /* like filter: brightness(.85) saturate(.85), a bit more for VR */
-const OPACITY = 0.28; /* see-through so it stays in the background; full when pointed at */
-/* only the back of the sphere shows: frames fade in past BACK_FROM° from the
-   canvas direction and are fully there from BACK_FULL° */
-const BACK_FROM = THREE.MathUtils.degToRad(100);
-const BACK_FULL = THREE.MathUtils.degToRad(125);
+const DIM = 0.9; /* like filter: brightness(.85) saturate(.85), a bit more for VR */
+const OPACITY = 0.42; /* see-through so it stays in the background; full when pointed at */
+/* nothing in front (behind the panels); on your left and right it starts,
+   faint, so people notice there's more around them; behind you it's at its
+   normal (still faint) strength */
+const SIDE_FROM = THREE.MathUtils.degToRad(70); /* only in the gap past the side panels, never behind them */
+const SIDE_FULL = THREE.MathUtils.degToRad(78);
+const BACK_FROM = THREE.MathUtils.degToRad(105);
+const BACK_FULL = THREE.MathUtils.degToRad(135);
+const SIDE = 0.85; /* how strong the sides are, compared with behind you */
 const FLOOR = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.02)]; /* keep frames above the floor (world y) */
 
 export function createGallery({ frames, onPick, settings }) {
@@ -154,7 +158,7 @@ export function createGallery({ frames, onPick, settings }) {
       for (const t of tiles) {
         /* how far round from the canvas direction this frame is now (0 = in front) */
         const yaw = Math.abs(THREE.MathUtils.euclideanModulo(t.holder.rotation.y + sphere.rotation.y + Math.PI, Math.PI * 2) - Math.PI);
-        t.back = THREE.MathUtils.smoothstep(yaw, BACK_FROM, BACK_FULL);
+        t.back = THREE.MathUtils.smoothstep(yaw, SIDE_FROM, SIDE_FULL) * (SIDE + (1 - SIDE) * THREE.MathUtils.smoothstep(yaw, BACK_FROM, BACK_FULL));
         t.mesh.visible = t.back > 0.01;
         if (!t.mesh.visible && t.on) { t.on = false; showCaption(null); }
         /* pointed at: full brightness, a little bigger (like :hover img) */

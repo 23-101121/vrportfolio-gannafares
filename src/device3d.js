@@ -92,14 +92,35 @@ function print(srcAr) {
 }
 
 /* ---------- holding ---------- */
-export function createHolder({ scene, camera, preview, onChange }) {
+export function createHolder({ scene, camera, preview, onChange, isXR = () => false }) {
   let held = null; /* { d, kind, grip, from, t, back } */
   const tmpP = new THREE.Vector3();
   const tmpQ = new THREE.Quaternion();
   const tmpS = new THREE.Vector3();
   const spin = new THREE.Euler(0.25, -0.5, 0, 'YXZ'); /* laptop: how you turned it */
 
-  /* laptop: a "Put it back" pill under the floating device */
+  /* "Hold it" button: the device floats in front of you (not stuck to your
+     face: it stays where it appeared, an arm's length away, bigger), with a
+     hint that it turns and a "Put it back" pill under it */
+  const ctrl = new THREE.Group();
+  ctrl.visible = false;
+  scene.add(ctrl);
+  let hintText = '';
+  const hint = canvasPanel(0.2, 0.028, (ctx, w, h) => {
+    ctx.fillStyle = 'rgba(19, 17, 15, 0.9)';
+    roundRect(ctx, 2, 2, w - 4, h - 4, (h - 4) / 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(242, 234, 220, 0.3)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = C.text;
+    ctx.font = `600 ${Math.round(h * 0.4)}px ${FONTS.body}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(hintText, w / 2, h / 2 + 2);
+  }, { ppm: 3000 });
+  hint.position.x = -0.06;
+  ctrl.add(hint);
   let backHover = false;
   const backPill = canvasPanel(0.11, 0.028, (ctx, w, h) => {
     ctx.fillStyle = backHover ? C.text : C.pink;
@@ -111,8 +132,8 @@ export function createHolder({ scene, camera, preview, onChange }) {
     ctx.textBaseline = 'middle';
     ctx.fillText('Put it back', w / 2, h / 2 + 2);
   }, { ppm: 3000 });
-  backPill.visible = false;
-  scene.add(backPill);
+  backPill.position.x = 0.105;
+  ctrl.add(backPill);
   makeHit(backPill, { onSelect: () => api.release(), onHover: (on) => { backHover = on; backPill.userData.redraw(); } });
 
   function build(project, tex) {
@@ -146,11 +167,8 @@ export function createHolder({ scene, camera, preview, onChange }) {
       const local = new THREE.Matrix4().compose(new THREE.Vector3(...held.d.hand.p), new THREE.Quaternion().setFromEuler(new THREE.Euler(held.d.hand.r, 0, 0)), new THREE.Vector3(1, 1, 1));
       new THREE.Matrix4().multiplyMatrices(held.grip.matrixWorld, local).decompose(pos, quat, tmpS);
     } else {
-      camera.updateMatrixWorld(true);
-      const lap = held.d.kind === 'laptop';
-      pos.set(0, lap ? -0.12 : -0.02, lap ? -0.55 : -0.42).applyMatrix4(camera.matrixWorld);
-      camera.getWorldQuaternion(quat);
-      quat.multiply(new THREE.Quaternion().setFromEuler(spin));
+      pos.copy(held.anchor.p);
+      quat.copy(held.anchor.q).multiply(new THREE.Quaternion().setFromEuler(spin));
     }
   }
 
@@ -169,7 +187,26 @@ export function createHolder({ scene, camera, preview, onChange }) {
       d.g.quaternion.copy(from.q);
       scene.add(d.g);
       spin.set(0.25, d.kind === 'laptop' ? -0.35 : -0.5, 0);
-      held = { d, grip, from, t: 0, back: false };
+      held = { d, grip, from, t: 0, back: false, size: 1 };
+      if (!grip) {
+        /* a fixed spot in front of you, at arm's length (further for a laptop) */
+        camera.updateMatrixWorld(true);
+        const eye = camera.getWorldPosition(new THREE.Vector3());
+        const dir = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+        const lap = d.kind === 'laptop';
+        const yaw = Math.atan2(-dir.x, -dir.z);
+        held.anchor = {
+          p: eye.clone().addScaledVector(dir, lap ? 1.0 : 0.85).add(new THREE.Vector3(0, lap ? -0.2 : -0.05, 0)),
+          q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)),
+        };
+        held.size = lap ? 1.5 : 2.0;
+        /* the hint + Put it back, under the device, facing you */
+        hintText = isXR() ? '↻  Trigger + move to turn it' : '↻  Drag to turn it around';
+        hint.userData.redraw();
+        ctrl.position.copy(held.anchor.p).add(new THREE.Vector3(0, lap ? -0.1 : -0.25, 0));
+        ctrl.quaternion.copy(held.anchor.q);
+        ctrl.scale.setScalar(1.9);
+      }
       if (d.hinge) tween(0.9, (e) => { d.hinge.rotation.x = Math.PI / 2 - (Math.PI / 2 + 0.28) * e; }, ease.out);
       onChange?.(true);
       return true;
@@ -178,8 +215,8 @@ export function createHolder({ scene, camera, preview, onChange }) {
       if (!held || held.back) return;
       held.back = true;
       held.t = 0;
-      held.start = { p: held.d.g.position.clone(), q: held.d.g.quaternion.clone() };
-      backPill.visible = false;
+      held.start = { p: held.d.g.position.clone(), q: held.d.g.quaternion.clone(), s: held.d.g.scale.x };
+      ctrl.visible = false;
       if (held.d.hinge) tween(0.35, (e) => { held && (held.d.hinge.rotation.x = -0.28 + (Math.PI / 2 + 0.28) * e); });
     },
     /* the Preview changed screen → show the same one */
@@ -200,7 +237,7 @@ export function createHolder({ scene, camera, preview, onChange }) {
         preview.screenMesh.matrixWorld.decompose(tmpP, tmpQ, tmpS);
         g.position.lerpVectors(held.start.p, tmpP, e);
         g.quaternion.slerpQuaternions(held.start.q, tmpQ, e);
-        g.scale.setScalar(1 - 0.6 * e);
+        g.scale.setScalar(held.start.s + (0.4 - held.start.s) * e);
         if (held.t >= 1) {
           scene.remove(g);
           removeHits(g);
@@ -216,15 +253,17 @@ export function createHolder({ scene, camera, preview, onChange }) {
         const e = ease.out(held.t);
         g.position.lerpVectors(held.from.p, tmpP, e);
         g.quaternion.slerpQuaternions(held.from.q, tmpQ, e);
+        g.scale.setScalar(1 + (held.size - 1) * e);
+        /* once it has arrived: a little turn back and forth, so you see it turns */
+        if (held.t >= 1 && !held.grip) {
+          const y0 = spin.y;
+          tween(1.4, (k) => { if (held && !held.back) spin.y = y0 + Math.sin(k * Math.PI * 2) * 0.5; }, (x) => x);
+        }
       } else {
         g.position.copy(tmpP);
         g.quaternion.copy(tmpQ);
       }
-      if (!held.grip) {
-        backPill.visible = held.t >= 1;
-        backPill.position.set(0, -0.19, -0.5).applyMatrix4(camera.matrixWorld);
-        camera.getWorldQuaternion(backPill.quaternion);
-      }
+      if (!held.grip) ctrl.visible = held.t >= 1;
     },
   };
   return api;

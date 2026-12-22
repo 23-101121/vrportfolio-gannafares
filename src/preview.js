@@ -13,23 +13,25 @@ import { PERSON } from './data.js';
 import { makeHit } from './hits.js';
 import { C, FONTS, canvasPanel, ease, fitText, imageTexture, loadImage, roundRect, tween, wrapLines } from './ui.js';
 
-const W = 0.8;
+export const W = 0.94; /* wide enough that the button names fit */
 const H = 1.3;
 const AREA_W = 0.68; /* the space the device can use */
 const AREA_H = 0.6;
 const AREA_Y = -0.06;
 const TABS_Y = 0.3;
 
-function pill(label, w, onSelect, accent = false) {
+function pill(label, w, onSelect, accent = false, h = 0.1) {
   let hover = false;
-  const m = canvasPanel(w, 0.1, (ctx, cw, ch) => {
+  const m = canvasPanel(w, h, (ctx, cw, ch) => {
     const fill = hover ? (accent ? C.text : C.pink) : accent ? C.pink : 'rgba(242, 234, 220, 0.08)';
     ctx.fillStyle = fill;
     roundRect(ctx, 2, 2, cw - 4, ch - 4, (ch - 4) / 2);
     ctx.fill();
     if (!hover && !accent) { ctx.strokeStyle = C.lineStrong; ctx.lineWidth = 3; ctx.stroke(); }
     ctx.fillStyle = hover || accent ? C.bg : C.text;
-    ctx.font = `600 ${Math.round(ch * 0.38)}px ${FONTS.body}`;
+    let fs = Math.round(ch * 0.38);
+    ctx.font = `600 ${fs}px ${FONTS.body}`;
+    while (fs > 10 && ctx.measureText(label).width > cw - ch * 0.9) { fs -= 2; ctx.font = `600 ${fs}px ${FONTS.body}`; }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, cw / 2, ch / 2 + 2);
@@ -105,7 +107,7 @@ export function createPreview({ onOpenInSpace, onStep, onHold, onScreen, onVideo
   const tabs = canvasPanel(TW, 0.07, () => {}, { ppm: TPPM });
   tabs.position.set(0, TABS_Y, 0);
   group.add(tabs);
-  const tabZones = { prototype: [0, 190], inspect: [210, 380], video: [TW * TPPM - 440, TW * TPPM - 220], hold: [TW * TPPM - 210, TW * TPPM] };
+  const tabZones = { prototype: [0, 190], inspect: [210, 380], video: [TW * TPPM - 230, TW * TPPM] };
   const hasVideo = () => !!state.project?.videos?.length;
   function drawTabs() {
     tabs.userData.redraw((ctx, w, h) => {
@@ -118,28 +120,20 @@ export function createPreview({ onOpenInSpace, onStep, onHold, onScreen, onVideo
         if (on) { ctx.fillStyle = C.pink; ctx.fillRect(x, h - 8, ctx.measureText(label).width, 4); }
       });
       ctx.fillStyle = C.line;
-      ctx.fillRect(0, h - 3, w - (hasVideo() ? 460 : 230), 2);
+      ctx.fillRect(0, h - 3, w - (hasVideo() ? 250 : 0), 2);
       if (!state.project) return;
       if (hasVideo()) {
         /* the walkthrough video opens on YouTube */
         const vh = tabHover === 'video';
         ctx.fillStyle = vh ? C.pink : 'rgba(240, 100, 60, 0.16)';
-        roundRect(ctx, w - 430, 6, 210, h - 12, (h - 12) / 2);
+        roundRect(ctx, w - 230, 6, 230, h - 12, (h - 12) / 2);
         ctx.fill();
         ctx.fillStyle = vh ? C.bg : C.pink;
         ctx.font = `600 24px ${FONTS.body}`;
         ctx.textAlign = 'center';
-        ctx.fillText('▶  Watch video', w - 325, h / 2 + 1);
+        ctx.fillText('▶  Watch video', w - 115, h / 2 + 1);
         ctx.textAlign = 'left';
       }
-      const hov = tabHover === 'hold';
-      ctx.fillStyle = hov ? C.pink : 'rgba(242, 234, 220, 0.08)';
-      roundRect(ctx, w - 200, 6, 200, h - 12, (h - 12) / 2);
-      ctx.fill();
-      ctx.fillStyle = hov ? C.bg : C.text;
-      ctx.font = `600 24px ${FONTS.body}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('Hold it', w - 100, h / 2 + 1);
     });
   }
   const tabAt = (i) => {
@@ -151,7 +145,6 @@ export function createPreview({ onOpenInSpace, onStep, onHold, onScreen, onVideo
     onHover: (on) => { if (!on && tabHover) { tabHover = null; drawTabs(); } },
     onSelect: (i) => {
       const t = tabAt(i);
-      if (t === 'hold') { if (state.project) onHold?.(); return; }
       if (t === 'video') { if (hasVideo()) onVideo?.(state.project.videos[0]); return; }
       if (t && t !== tab) setTab(t);
     },
@@ -232,13 +225,18 @@ export function createPreview({ onOpenInSpace, onStep, onHold, onScreen, onVideo
     if (insp) drawInspect();
   }
 
-  const prev = pill('◀', 0.13, () => onStep(-1));
-  const next = pill('▶', 0.13, () => onStep(1));
-  const open = pill('⤢  Open in space', 0.4, () => onOpenInSpace(), true);
-  prev.position.set(-W / 2 + 0.11, -H / 2 + 0.1, 0.002);
-  next.position.set(-W / 2 + 0.26, -H / 2 + 0.1, 0.002);
-  open.position.set(W / 2 - 0.24, -H / 2 + 0.1, 0.002);
-  group.add(prev, next, open);
+  /* ◀ ▶ on the right of the counter row; under it two big buttons side by
+     side, same size: Hold it (light) and Open in space (orange) */
+  const prev = pill('◀', 0.12, () => onStep(-1), false, 0.085);
+  const next = pill('▶', 0.12, () => onStep(1), false, 0.085);
+  const BIG_W = (W - 0.1) / 2;
+  const hold = pill('Hold it', BIG_W, () => { if (state.project) onHold?.(); }, false, 0.12);
+  const open = pill('⤢  Open in space', BIG_W, () => onOpenInSpace(), true, 0.12);
+  prev.position.set(W / 2 - 0.2, -H / 2 + 0.24, 0.002);
+  next.position.set(W / 2 - 0.07, -H / 2 + 0.24, 0.002);
+  hold.position.set(-(BIG_W / 2 + 0.01), -H / 2 + 0.1, 0.002);
+  open.position.set(BIG_W / 2 + 0.01, -H / 2 + 0.1, 0.002);
+  group.add(prev, next, hold, open);
 
   const state = { project: null, index: 0, token: 0, long: false, frac: 1, scroll: 0, target: 0, tex: null, sw: 0, sh: 0 };
 
@@ -272,7 +270,7 @@ export function createPreview({ onOpenInSpace, onStep, onHold, onScreen, onVideo
       const nw = ctx.measureText(`${n}   `).width;
       ctx.fillStyle = C.muted;
       ctx.font = `400 30px ${FONTS.body}`;
-      ctx.fillText(fitText(ctx, img?.caption || (state.long ? 'Point here and scroll to read it all' : ''), w - nw), nw, h / 2);
+      ctx.fillText(fitText(ctx, img?.caption || (state.long ? 'Point here and scroll to read it all' : ''), w - nw - 0.3 * 1100), nw, h / 2); /* ◀ ▶ sit on the right */
     });
   }
 
@@ -365,7 +363,7 @@ export function createPreview({ onOpenInSpace, onStep, onHold, onScreen, onVideo
     show(project) {
       state.project = project;
       contactCard.visible = false;
-      open.visible = true;
+      open.visible = hold.visible = true;
       drawHeader(project.category || project.type || 'Project', project.title, [project.type, project.year].filter(Boolean).join('  ·  '));
       setTab(tab);
       showImage(0);
@@ -377,7 +375,7 @@ export function createPreview({ onOpenInSpace, onStep, onHold, onScreen, onVideo
       inspect.visible = false;
       footer.visible = true;
       contactCard.visible = true;
-      prev.visible = next.visible = open.visible = false;
+      prev.visible = next.visible = open.visible = hold.visible = false;
       drawTabs();
       drawHeader('Contact', "Let's talk", `${PERSON.name}  ·  ${PERSON.location}`);
       footer.userData.redraw(() => {});
